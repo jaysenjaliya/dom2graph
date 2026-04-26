@@ -35,9 +35,15 @@ results/*.json
 !results/.gitkeep
 
 # --- Data ---
-data/raw_html/*.html
+# Ignore all raw HTML inputs and any browser-saved companion folders (dh_files/, etc.)
+data/raw_html/
 # keep the placeholder
 !data/qa_pairs/.gitkeep
+
+# --- ML model artifacts ---
+models/
+*.joblib
+*.pkl
 
 # --- Logs ---
 *.log

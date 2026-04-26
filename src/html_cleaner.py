@@ -72,6 +72,8 @@ def clean_html(raw_html: str) -> str:
 
     # ── Step 3: Remove hidden elements (display:none, visibility:hidden) ─
     for tag in soup.find_all(style=True):
+        if tag.attrs is None:  # already decomposed as child of a removed tag (e.g. svg > path)
+            continue
         style: str = tag.get("style", "")
         if "display:none" in style.replace(" ", "") or \
            "visibility:hidden" in style.replace(" ", ""):
@@ -122,6 +124,8 @@ def extract_visible_text(raw_html: str) -> str:
 
     # Remove hidden elements (display:none, visibility:hidden)
     for tag in soup.find_all(style=True):
+        if tag.attrs is None:
+            continue
         style: str = tag.get("style", "")
         if "display:none" in style.replace(" ", "") or \
            "visibility:hidden" in style.replace(" ", ""):

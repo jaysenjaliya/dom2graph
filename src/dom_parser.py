@@ -16,6 +16,7 @@ import networkx as nx
 from bs4 import BeautifulSoup, NavigableString, Tag
 
 from src.html_cleaner import clean_html
+from src.content_extractor import extract_main_content, is_content_node
 
 
 class DOMParser:
@@ -56,12 +57,19 @@ class DOMParser:
         self.tag_counter: Counter = Counter()
         self._node_map: dict[str, dict[str, Any]] = {}
 
+        # Extract main content with trafilatura on raw HTML before cleaning.
+        # Returns None (+ emits RuntimeWarning) when extraction fails — skip doc.
+        extracted_text = extract_main_content(html)
+        if extracted_text is None:
+            return
+
         cleaned = html if pre_cleaned else clean_html(html)
         soup = BeautifulSoup(cleaned, "html.parser")
 
         # Find the root element — prefer <body>, fall back to first tag
         root = soup.find("body") or soup.find("html") or soup
         self._walk(root, parent_id=None, depth=0)
+        self._filter_boilerplate(extracted_text)
 
     # ───────────────────────────────────────────────────────────────────
     #  Private: Recursive DOM tree walker
@@ -190,6 +198,26 @@ class DOMParser:
         tag_name = tag.name if isinstance(tag, Tag) else "text"
         idx = self.tag_counter[tag_name]
         return f"{tag_name}_{idx}"
+
+    def _filter_boilerplate(self, extracted_text: str) -> None:
+        """
+        Remove nodes whose direct text is not found in trafilatura's output.
+
+        Uses node["text"] (direct text only, not recursive) so that container
+        nodes with no own text are never incorrectly dropped. Table nodes are
+        always kept. See :func:`content_extractor.is_content_node` for rules.
+        """
+        content_ids: set[str] = {
+            n["node_id"]
+            for n in self.nodes
+            if is_content_node(n["text"], extracted_text, n["tag"])
+        }
+        self.nodes = [n for n in self.nodes if n["node_id"] in content_ids]
+        self._node_map = {
+            nid: n for nid, n in self._node_map.items() if nid in content_ids
+        }
+        boilerplate_ids = [nid for nid in self.graph.nodes if nid not in content_ids]
+        self.graph.remove_nodes_from(boilerplate_ids)
 
     # ───────────────────────────────────────────────────────────────────
     #  Public API

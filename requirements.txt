@@ -9,3 +9,4 @@ tqdm
 pandas
 python-dotenv
 matplotlib
+trafilatura>=1.6
