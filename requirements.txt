@@ -1,0 +1,11 @@
+vllm
+huggingface_hub
+requests
+beautifulsoup4
+spacy
+networkx
+neo4j
+tqdm
+pandas
+python-dotenv
+matplotlib
